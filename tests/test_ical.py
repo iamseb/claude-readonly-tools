@@ -76,3 +76,78 @@ def test_apply_redaction_preserves_other_fields():
     result = apply_redaction(EVENTS, redact=True)
     assert result[0]["title"] == "Standup"
     assert result[0]["id"] == "1"
+
+
+from calendar_mcp.ical import (
+    args_get_calendars,
+    args_list_events,
+    args_get_today,
+    args_get_upcoming,
+    args_search_events,
+    args_get_event,
+    args_export_events,
+)
+
+
+def test_args_get_calendars():
+    assert args_get_calendars() == ["calendars", "-o", "json"]
+
+
+def test_args_list_events_required():
+    args = args_list_events(from_date="2026-01-01", to_date="2026-01-31")
+    assert args == ["list", "-f", "2026-01-01", "-t", "2026-01-31", "-o", "json"]
+
+
+def test_args_list_events_all_options():
+    args = args_list_events(
+        from_date="2026-01-01",
+        to_date="2026-01-31",
+        calendar="Work",
+        limit=10,
+        search="standup",
+    )
+    assert "-c" in args and "Work" in args
+    assert "-n" in args and "10" in args
+    assert "-s" in args and "standup" in args
+
+
+def test_args_get_today():
+    assert args_get_today() == ["today", "-o", "json"]
+
+
+def test_args_get_upcoming_default():
+    assert args_get_upcoming() == ["upcoming", "--days", "7", "-o", "json"]
+
+
+def test_args_get_upcoming_custom_days():
+    assert args_get_upcoming(days=14) == ["upcoming", "--days", "14", "-o", "json"]
+
+
+def test_args_search_events_required():
+    args = args_search_events(query="dentist")
+    assert args == ["search", "dentist", "-o", "json"]
+
+
+def test_args_search_events_all_options():
+    args = args_search_events(
+        query="dentist",
+        from_date="2026-01-01",
+        to_date="2026-06-01",
+        calendar="Personal",
+        limit=5,
+    )
+    assert "dentist" in args
+    assert "-f" in args and "2026-01-01" in args
+    assert "-t" in args and "2026-06-01" in args
+    assert "-c" in args and "Personal" in args
+    assert "-n" in args and "5" in args
+
+
+def test_args_get_event():
+    args = args_get_event(event_id="abc-123")
+    assert args == ["show", "--id", "abc-123", "-o", "json"]
+
+
+def test_args_export_events():
+    args = args_export_events(from_date="2026-01-01", to_date="2026-03-31")
+    assert args == ["export", "-f", "2026-01-01", "-t", "2026-03-31", "--format", "json"]

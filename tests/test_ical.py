@@ -1,7 +1,7 @@
 import json
 import pytest
 from unittest.mock import MagicMock
-from calendar_mcp.ical import run_ical, IcalError
+from calendar_mcp.ical import run_ical, IcalError, apply_denylist, apply_redaction
 
 
 def _mock_run(stdout="[]", returncode=0, stderr=""):
@@ -36,3 +36,43 @@ def test_run_ical_passes_correct_args(mocker):
     run_ical("/usr/local/bin/ical", ["show", "--id", "abc-123"])
     called_args = mock_run.call_args[0][0]
     assert called_args == ["/usr/local/bin/ical", "show", "--id", "abc-123"]
+
+
+EVENTS = [
+    {"id": "1", "title": "Standup", "calendar": "Work", "notes": "secret"},
+    {"id": "2", "title": "Birthday", "calendar": "Birthdays", "notes": "surprise"},
+    {"id": "3", "title": "Dentist", "calendar": "Personal", "notes": ""},
+]
+
+
+def test_apply_denylist_removes_excluded():
+    result = apply_denylist(EVENTS, ["Birthdays"])
+    assert len(result) == 2
+    assert all(e["calendar"] != "Birthdays" for e in result)
+
+
+def test_apply_denylist_empty_exclude_returns_all():
+    result = apply_denylist(EVENTS, [])
+    assert result == EVENTS
+
+
+def test_apply_denylist_multiple_excluded():
+    result = apply_denylist(EVENTS, ["Birthdays", "Work"])
+    assert len(result) == 1
+    assert result[0]["calendar"] == "Personal"
+
+
+def test_apply_redaction_strips_notes():
+    result = apply_redaction(EVENTS, redact=True)
+    assert all("notes" not in e for e in result)
+
+
+def test_apply_redaction_false_keeps_notes():
+    result = apply_redaction(EVENTS, redact=False)
+    assert all("notes" in e for e in result)
+
+
+def test_apply_redaction_preserves_other_fields():
+    result = apply_redaction(EVENTS, redact=True)
+    assert result[0]["title"] == "Standup"
+    assert result[0]["id"] == "1"

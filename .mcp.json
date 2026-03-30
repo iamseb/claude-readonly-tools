@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "apple-calendar": {
+      "command": "/Users/sebpotter/projects/claude-readonly-tools/venv/bin/python",
+      "args": ["-m", "calendar_mcp"],
+      "cwd": "/Users/sebpotter/projects/claude-readonly-tools",
+      "env": {
+        "ICAL_EXCLUDE_CALENDARS": "",
+        "ICAL_REDACT_NOTES": "false"
+      }
+    }
+  }
+}

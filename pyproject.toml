@@ -16,3 +16,4 @@ packages = ["calendar_mcp"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["integration: requires ical CLI and calendar permissions"]

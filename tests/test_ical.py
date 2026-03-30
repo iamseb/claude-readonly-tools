@@ -151,3 +151,35 @@ def test_args_get_event():
 def test_args_export_events():
     args = args_export_events(from_date="2026-01-01", to_date="2026-03-31")
     assert args == ["export", "-f", "2026-01-01", "-t", "2026-03-31", "--format", "json"]
+
+
+from calendar_mcp.server import ensure_ical
+import shutil
+
+
+def test_ensure_ical_skips_if_found(mocker):
+    mocker.patch("shutil.which", return_value="/usr/local/bin/ical")
+    mock_run = mocker.patch("subprocess.run")
+    ensure_ical("ical")
+    mock_run.assert_not_called()
+
+
+def test_ensure_ical_installs_if_missing(mocker):
+    mocker.patch("shutil.which", return_value=None)
+    mock_run = mocker.patch(
+        "subprocess.run",
+        return_value=_mock_run(returncode=0),
+    )
+    ensure_ical("ical")
+    called_args = mock_run.call_args[0][0]
+    assert any("curl" in arg for arg in called_args)
+
+
+def test_ensure_ical_raises_on_install_failure(mocker):
+    mocker.patch("shutil.which", return_value=None)
+    mocker.patch(
+        "subprocess.run",
+        return_value=_mock_run(returncode=1, stderr="network error"),
+    )
+    with pytest.raises(RuntimeError, match="network error"):
+        ensure_ical("ical")
